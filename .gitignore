@@ -1,2 +1,4 @@
 pdfs
 chunks.json
+index.faiss
+.vscode
