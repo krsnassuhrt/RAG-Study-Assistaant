@@ -7,7 +7,7 @@ A question-answering tool for my course PDFs. You ask a question and it answers 
 - [x] Ingestion (PDF to chunks)
 - [x] Embeddings and vector index
 - [x] Retrieval evaluation (10-question test set)
-- [ ] Question answering with citations
+- [x] Question answering with citations (command line)
 - [ ] API and web page
 - [ ] Deployment
 
@@ -16,12 +16,17 @@ A question-answering tool for my course PDFs. You ask a question and it answers 
 ```
 PDFs -> ingest.py -> chunks.json -> index.py -> index.faiss
                                                     |
-question -> embed -> search top-k chunks <----------+
+question -> embed -> search top-8 chunks <----------+
+                          |
+                    ask.py: numbered sources + strict prompt -> LLM
+                          |
+                    answer with [n] citations + file/page sources
 ```
 
 1. `ingest.py` extracts, cleans and chunks the PDFs.
 2. `index.py` embeds every chunk and builds a FAISS index. It also provides `search(query, k)`.
-3. `eval.py` checks retrieval against `test_questions.json`.
+3. `ask.py` retrieves the top chunks, asks an LLM to answer only from them, and prints the answer with the sources it cited.
+4. `eval.py` checks retrieval against `test_questions.json`.
 
 ## Setup
 
@@ -35,12 +40,21 @@ Put your PDFs in a `pdfs/` folder next to `ingest.py`. The PDFs and the generate
 
 The first run of `index.py` downloads the embedding model (about 90 MB).
 
+`ask.py` needs an API key for an OpenAI-compatible LLM endpoint. It is set up for Groq's free tier. Set the key as an environment variable, never in the code:
+
+```powershell
+$env:GROQ_API_KEY="your-key"      # PowerShell, lasts for that terminal session
+```
+
+Model names on free tiers change. If you get a `model_not_found` error, list the models your account can use and update `MODEL` in `ask.py`.
+
 ## Usage
 
 ```bash
-python ingest.py     # PDFs -> chunks.json
-python index.py      # chunks.json -> index.faiss, then runs a sample query
-python eval.py       # checks retrieval against test_questions.json
+python ingest.py                      # PDFs -> chunks.json
+python index.py                       # chunks.json -> index.faiss, then runs a sample query
+python eval.py                        # checks retrieval against test_questions.json
+python ask.py "your question here"    # answer with citations
 ```
 
 Re-run `ingest.py` and then `index.py` whenever the PDFs change, because chunk ids must line up with the vectors in the index.
@@ -100,6 +114,39 @@ The one question that did not rank first (rank 3) never names the Kyoto Protocol
 
 The test set is small and the corpus is only 91 chunks, so a perfect score here does not mean retrieval is solved. I re-run `eval.py` after every change to the pipeline and watch the average rank, not just the pass count.
 
+## Question answering (`ask.py`)
+
+### What it does
+
+Retrieves the top 8 chunks, numbers them as `[1]`, `[2]`, and so on, and sends them with the question to an LLM (`openai/gpt-oss-120b` on Groq's free tier, through the OpenAI-compatible API). The model must answer only from those sources and cite them. The script then prints the answer and only the sources the answer actually cites.
+
+### Example
+
+```
+$ python ask.py "How often does the Paris Agreement review collective progress?"
+
+The Paris Agreement's Global Stocktake evaluates collective progress every five years [1].
+
+Sources:
+[1] 7.4.pdf, p.5 (score 0.511)
+```
+
+An off-topic question is refused and prints no sources:
+
+```
+$ python ask.py "What is the capital of France?"
+
+I could not find this in the provided material.
+```
+
+### Design choices
+
+- **Strict system prompt.** The model must cite every sentence, add no facts from outside the sources, say which part of a question is not covered, and reply with one fixed refusal sentence when the sources do not contain the answer.
+- **8 chunks instead of 4.** On a comparison question (Kyoto Protocol vs Paris Agreement), 4 chunks were almost all about Kyoto, and the model filled the Paris side from its own knowledge. Retrieving 8 brought in the Paris chunks and the unsupported claim disappeared.
+- **Temperature 0 and a larger token budget.** Temperature 0 keeps answers stable for testing. The model is a reasoning model, so the budget leaves room for its thinking tokens before the answer.
+- **Only a very low score guard.** Similarity scores do not separate in-scope from off-topic questions well: short "What is X?" questions in scope scored about 0.24, while an off-topic question scored about 0.26. So the guard is set low (0.15) and only skips obvious nonsense. The LLM does the refusing.
+- **Only cited sources are printed**, with numbers that match the citations in the answer. Refusals print no sources.
+
 ## Known limitations
 
 - Tables are flattened into one line of text, so table rows are hard to read in a chunk. Retrieval handled the 4 table questions in the test set, but answers that depend on reading a table row may still be messy.
@@ -108,8 +155,10 @@ The test set is small and the corpus is only 91 chunks, so a perfect score here 
 - Chunks do not cross page boundaries, so a sentence that spans two pages is split.
 - Joining hyphenated line breaks can glue together words that genuinely contain a hyphen.
 - Retrieval is dense-only (no keyword search and no reranking), and it was evaluated on one course's 5 PDFs. Results on a larger or different corpus may be lower.
-- `search` reloads `chunks.json` and `index.faiss` on every call, which is fine for testing but will be changed to load once at startup in the API.
+- Answers can occasionally include a small inference that no cited source states, mostly on comparison questions (for example, describing NDCs as "voluntary"). Planned fix: one search per side of a comparison, and a faithfulness check in the eval set.
+- The LLM is on a free tier, so rate limits and available model names can change without notice.
+- `search` reloads `chunks.json` and `index.faiss` on every call, which is fine for the command line but will be changed to load once at startup in the API.
 
 ## Next
 
-Build `ask.py`: retrieve the top chunks, put them in a prompt as numbered sources, have an LLM answer using only those sources, and print the answer with file and page citations. The model should refuse when the answer is not in the documents.
+Wrap `ask()` in a FastAPI backend with a `POST /ask` endpoint and a single HTML page, loading the model and index once at startup. After that: Docker and deployment, then real users and a larger evaluation set.

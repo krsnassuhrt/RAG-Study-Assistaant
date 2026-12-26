@@ -4,3 +4,4 @@ pymupdf==2.3
 pymupdf4llm==2.3
 pymupdf_layout==2.3
 sentence-transformers==6.3.0
+openai
