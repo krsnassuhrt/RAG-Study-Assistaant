@@ -1,4 +1,7 @@
-pdfs
+pdfs/
 chunks.json
 index.faiss
-.vscode
+__pycache__/
+.vscode/
+.env
+.venv/

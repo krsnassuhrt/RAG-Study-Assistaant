@@ -1,0 +1,62 @@
+[
+  {
+    "q": "How are weather and climate different, and over what time span is climate measured?",
+    "file": "7.1.pdf",
+    "page": 1,
+    "kind": "prose"
+  },
+  {
+    "q": "By how much have oceans risen since 1900, and how much higher could they get by the end of this century?",
+    "file": "7.1.pdf",
+    "page": 2,
+    "kind": "prose"
+  },
+  {
+    "q": "In what ways does a warming climate damage coral reefs and shell-forming sea creatures?",
+    "file": "7.2.pdf",
+    "page": 1,
+    "kind": "prose"
+  },
+  {
+    "q": "How many people might be forced to leave their homes because of climate-related factors by 2050?",
+    "file": "7.2.pdf",
+    "page": 5,
+    "kind": "prose"
+  },
+  {
+    "q": "Which country has reached close to 100 percent clean electricity generation?",
+    "file": "7.3.pdf",
+    "page": 6,
+    "kind": "table"
+  },
+  {
+    "q": "What emission cut did the first legally binding climate treaty ask of developed countries, and compared with which baseline year?",
+    "file": "7.4.pdf",
+    "page": 3,
+    "kind": "prose"
+  },
+  {
+    "q": "How often does the Paris Agreement review the world's collective progress on its goals?",
+    "file": "7.4.pdf",
+    "page": 5,
+    "kind": "prose"
+  },
+  {
+    "q": "Which climate summit set up the fund for loss and damage?",
+    "file": "7.4.pdf",
+    "page": 6,
+    "kind": "table"
+  },
+  {
+    "q": "Which country's subsidies for electric cars helped create the biggest EV market?",
+    "file": "7.5.pdf",
+    "page": 2,
+    "kind": "table"
+  },
+  {
+    "q": "How many national missions make up India's climate action plan?",
+    "file": "7.5.pdf",
+    "page": 6,
+    "kind": "table"
+  }
+]

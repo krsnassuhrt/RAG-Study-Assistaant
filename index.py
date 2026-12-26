@@ -30,7 +30,7 @@ def search(query,k=5):
 
     scores, ids = index.search(query_embed,k)
 
-    return [(scores,chunks[i]) for i in ids]
+    return [(float(s), chunks[i]) for s, i in zip(scores[0], ids[0]) if i != -1]
 
 if __name__ == "__main__":
     build_index()
